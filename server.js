@@ -193,9 +193,16 @@ io.on("connection", (socket) => {
     socket.to(room).emit("systemMsg", { message: `${username} left ${room}` });
   });
 
+  // ✅ UPDATED ONLY: enforce "only chat within the room they joined"
   socket.on("groupMessage", async ({ room, message }) => {
     if (!room || !message) return;
     if (!ROOMS.includes(room)) return;
+
+    // ✅ must be in the room to send messages to it
+    if (!socket.rooms.has(room)) {
+      socket.emit("systemMsg", { message: "You are not in this room." });
+      return;
+    }
 
     const doc = await GroupMessage.create({
       from_user: username,
