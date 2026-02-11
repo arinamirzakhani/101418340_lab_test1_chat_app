@@ -54,7 +54,7 @@ app.get("/api/rooms", (req, res) => {
   res.json({ rooms: ROOMS });
 });
 
-// ✅ Signup (UPDATED error handling)
+
 app.post("/api/signup", async (req, res) => {
   try {
     const { username, firstname, lastname, password } = req.body;
@@ -82,18 +82,18 @@ app.post("/api/signup", async (req, res) => {
       user: { username: user.username, firstname: user.firstname, lastname: user.lastname }
     });
   } catch (err) {
-    // ✅ Mongoose validation errors (bad username, minlength, etc.)
+    
     if (err.name === "ValidationError") {
       const firstMsg = Object.values(err.errors)[0]?.message || err.message;
       return res.status(400).json({ message: firstMsg });
     }
 
-    // ✅ Duplicate username error from DB unique index
+
     if (err.code === 11000) {
       return res.status(409).json({ message: "Username already exists." });
     }
 
-    // ✅ Other errors
+    
     return res.status(500).json({ message: err.message || "Server error" });
   }
 });
@@ -122,20 +122,20 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// List users (for private chat dropdown)
+
 app.get("/api/users", authMiddleware, async (req, res) => {
   const users = await User.find({}, { username: 1, firstname: 1, lastname: 1, _id: 0 }).sort({ username: 1 });
   res.json({ users });
 });
 
-// Load group messages by room
+
 app.get("/api/messages/group/:room", authMiddleware, async (req, res) => {
   const room = req.params.room;
   const messages = await GroupMessage.find({ room }).sort({ date_sent: 1 }).limit(200);
   res.json({ messages });
 });
 
-// Load private messages with another user
+
 app.get("/api/messages/private/:otherUser", authMiddleware, async (req, res) => {
   const me = req.user.username;
   const other = req.params.otherUser;
@@ -152,7 +152,7 @@ app.get("/api/messages/private/:otherUser", authMiddleware, async (req, res) => 
   res.json({ messages });
 });
 
-// Socket auth
+
 io.use((socket, next) => {
   try {
     const token = socket.handshake.auth?.token;
@@ -165,7 +165,7 @@ io.use((socket, next) => {
   }
 });
 
-const onlineUsers = new Map(); // username -> socket.id
+const onlineUsers = new Map(); 
 
 io.on("connection", (socket) => {
   const username = socket.user.username;
@@ -193,12 +193,12 @@ io.on("connection", (socket) => {
     socket.to(room).emit("systemMsg", { message: `${username} left ${room}` });
   });
 
-  // ✅ UPDATED ONLY: enforce "only chat within the room they joined"
+  
   socket.on("groupMessage", async ({ room, message }) => {
     if (!room || !message) return;
     if (!ROOMS.includes(room)) return;
 
-    // ✅ must be in the room to send messages to it
+    
     if (!socket.rooms.has(room)) {
       socket.emit("systemMsg", { message: "You are not in this room." });
       return;
