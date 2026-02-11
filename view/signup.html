@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Signup</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+</head>
+<body class="p-4">
+  <div class="container" style="max-width:520px;">
+    <h3 class="mb-3">Signup</h3>
+
+    <div class="alert alert-danger d-none" id="errBox"></div>
+    <div class="alert alert-success d-none" id="okBox"></div>
+
+    <form id="signupForm" novalidate>
+      <div class="mb-2">
+        <label class="form-label">Username (unique)</label>
+        <input
+          class="form-control"
+          name="username"
+          required
+          pattern="^[a-zA-Z0-9_]+$"
+          minlength="3"
+          maxlength="30"
+        />
+        <div class="form-text">Use letters/numbers/underscore only (no dots).</div>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label">First name</label>
+        <input class="form-control" name="firstname" required maxlength="50" />
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label">Last name</label>
+        <input class="form-control" name="lastname" required maxlength="50" />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Password (min 6 chars)</label>
+        <input
+          class="form-control"
+          type="password"
+          name="password"
+          required
+          minlength="6"
+        />
+        <div class="form-text">Password must be at least 6 characters.</div>
+      </div>
+
+      <button class="btn btn-primary w-100" type="submit">Create account</button>
+    </form>
+
+    <div class="mt-3">
+      Already have an account? <a href="/view/login.html">Login</a>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script>
+    function showError(msg) {
+      $("#okBox").addClass("d-none").text("");
+      $("#errBox").removeClass("d-none").text(msg);
+    }
+
+    $("#signupForm").on("submit", async function(e){
+      e.preventDefault();
+      $("#errBox").addClass("d-none").text("");
+      $("#okBox").addClass("d-none").text("");
+
+      // ✅ Front-end validations (clear messages)
+      const username = this.username.value.trim();
+      const firstname = this.firstname.value.trim();
+      const lastname = this.lastname.value.trim();
+      const password = this.password.value;
+
+      if (!username || !firstname || !lastname || !password) {
+        return showError("All fields are required.");
+      }
+
+      if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+        return showError("Username can contain letters, numbers, underscore only (no dots).");
+      }
+
+      if (password.length < 6) {
+        return showError("Password must be at least 6 characters long.");
+      }
+
+      const payload = { username, firstname, lastname, password };
+
+      try {
+        const res = await fetch("/api/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          throw new Error(data.message || data.error || "Signup failed");
+        }
+
+        $("#okBox").removeClass("d-none").text("Signup successful! Redirecting to login...");
+        setTimeout(() => location.href = "/view/login.html", 900);
+
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+  </script>
+</body>
+</html>
